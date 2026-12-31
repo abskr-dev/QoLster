@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Welcome" xml:space="preserve"><value>Set up QoLster</value></data>
+  <data name="Guide" xml:space="preserve"><value>Getting started</value></data>
+  <data name="Intro" xml:space="preserve"><value>Drop a file or folder on an empty area to register it. Type its keyword and press Enter to open it.</value></data>
+  <data name="Keys" xml:space="preserve"><value>Default shortcuts: Ctrl + Space to show, Ctrl + Shift + S for settings</value></data>
+  <data name="Storage" xml:space="preserve"><value>Data location</value></data>
+  <data name="Portable" xml:space="preserve"><value>Portable (app folder)</value></data>
+  <data name="User" xml:space="preserve"><value>Standard (per Windows user)</value></data>
+  <data name="Note" xml:space="preserve"><value>Existing links and settings, including your shortcut, are kept in each location. No data is moved or deleted.</value></data>
+  <data name="Switch" xml:space="preserve"><value>Changes take effect on next launch. Switch back to use your original data.</value></data>
+  <data name="Start" xml:space="preserve"><value>Get started</value></data>
+  <data name="Apply" xml:space="preserve"><value>Apply for next launch</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Privacy" xml:space="preserve"><value>Privacy</value></data>
+  <data name="Data" xml:space="preserve"><value>Open data folder</value></data>
+  <data name="Active" xml:space="preserve"><value>Current location</value></data>
+  <data name="Saved" xml:space="preserve"><value>Location saved. Exit from the system tray and relaunch.</value></data>
+  <data name="Language" xml:space="preserve"><value>Guide language</value></data>
+  <data name="Shortcut" xml:space="preserve"><value>Show QoLster</value></data>
+  <data name="Startup" xml:space="preserve"><value>Start at Windows sign-in</value></data>
+  <data name="NextApps" xml:space="preserve"><value>Choose a shortcut and storage location. New profiles can pick apps next.</value></data>
+  <data name="Modifier" xml:space="preserve"><value>Select Ctrl, Alt or Shift.</value></data>
+  <data name="KeyInUse" xml:space="preserve"><value>{0} is already used in the main window. Choose another key.</value></data>
+</root>

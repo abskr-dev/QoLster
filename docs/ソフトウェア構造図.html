@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QoLster ｜ ソフトウェア構造図</title><link rel="stylesheet" href="docs.css"></head>
+<body><header><b>QoLster　/　1.0.0</b><a href="機能説明書.html">機能説明書 ↗</a></header>
+<main><h1>ソフトウェア構造図</h1><nav><a href="#s0">全体構成</a><a href="#s1">起動からリンクを開くまで</a><a href="#s2">グループ編集と保存の流れ</a><a href="#s3">変更箇所の早見表</a><a href="#s4">ビルドと更新の経路</a><a href="#s5">改修時の確認</a></nav>
+<section id="s0"><h2><span>01</span>全体構成</h2>
+<p>Windows x64 用の .NET 10 WPF アプリです。図の各枠は処理の役割を表します。Launcher は複数の .cs ファイルに分割した一つのクラスで、メイン画面の状態を共有します。</p>
+<p>QoLster.csproj の Product と Version を src/Core/ProductInfo.cs がアセンブリから読み取り、画面・更新案内・右クリックメニューで共有します。実行ファイル名と更新識別子は固定です。</p>
+<p>図ではファイル名のみを記載します。src/ 配下は Core（データ・製品情報）、UI（画面・編集）、Settings（設定・背景・位置）、Services（操作・登録）、Windows（OS 連携）、Update（更新）、Resources（テーマ・アイコン）です。Debug 用テストは tests/、署名ツールは Packaging/ にあります。</p>
+<figure><div class="row"><div class="box"><b>呼び出し</b>ホットキー・トレイ<br>Windows.cs</div><div class="box"><b>ファイルの受け取り</b>ドロップ・右クリック<br>Drop.cs / Register.cs</div><div class="box"><b>画面操作</b>検索・キー・メニュー<br>Main.cs / ContextMenu.cs / Actions.cs</div></div>
+<div class="arrow">↓ 操作を受け付ける</div>
+<div class="row"><div class="box core"><b>Launcher : Window　｜　Main.cs</b>起動・二重起動防止・画面構築・表示更新・保存の取りまとめ</div></div>
+<div class="arrow">↕ 選択中の項目、設定、表示状態を共有</div>
+<div class="row"><div class="box"><b>追加・編集</b>Forms.cs / BuiltinApps.cs<br>Editor.cs / EditorDrag.cs</div><div class="box"><b>表示・演出</b>GroupLayout.cs / Motion.cs<br>Theme.xaml / Wallpaper.cs</div><div class="box"><b>起動・参照</b>Actions.cs / FolderMenu.cs<br>RunningApps.cs</div></div>
+<div class="arrow">↕ 一覧の生成と編集内容の反映</div>
+<div class="row"><div class="box core"><b>Data.cs　｜　データと検索</b>Catalog（Folder・Entry）／ Options ／ Usage → Rows・Best → 表示用の Row</div></div>
+<div class="arrow">↕ リンク・設定は Store と YamlDotNet、利用履歴は UsageHistory と SQLite</div>
+<div class="row"><div class="box"><b>登録内容</b>links.yaml</div><div class="box"><b>環境設定</b>settings.yaml</div><div class="box"><b>利用履歴</b>history.db</div></div></figure>
+<p>外部アプリの起動、Windows のウィンドウ操作、Web への通信は各担当ファイルから直接行います。更新時には別プロセスが本体のファイルを入れ替えます。</p>
+</section>
+<section id="s1"><h2><span>02</span>起動からリンクを開くまで</h2>
+<figure><div class="row"><div class="box core"><b>Main.cs　｜　Main</b>引数を確認し、通常起動では名前付き Mutex で同一セッションの二重起動を防止</div></div>
+<div class="arrow">↓</div>
+<div class="row"><div class="box"><b>初回プロセス</b>新規ならガイドで設定を選択。設定・リンク・履歴を読み込み、新規の保存先ではアプリを選択</div><div class="box"><b>起動済みで --add を受信</b>Register.cs の SendFiles から名前付きパイプで既存プロセスの Receive へ</div></div>
+<div class="arrow">↓ 通常起動は Loaded、ログオン時は非表示で StartResident を実行</div>
+<div class="row"><div class="box core"><b>Main.cs　｜　Render</b>検索語・展開状態・並び順から Catalog.Rows で一覧を生成し、必要に応じてタイルを配置</div></div>
+<div class="arrow">↓ リンクを選択</div>
+<div class="row"><div class="box"><b>通常の起動</b>Actions.cs → Probe でリンク先を確認 → UseExisting で既存ウィンドウを確認。対象外なら新規起動</div><div class="box"><b>ファイルをアプリに渡す</b>Drop.cs で実行先を判定。渡すパスを引数にしてアプリを起動</div></div></figure>
+<p>ログオン時（--startup）は Run() と EnsureHandle で表示せずにホットキー、トレイ、監視、パイプを初期化します。最初の Reveal で画面を表示して背景再生を開始します。終了時は QuitCore、サインアウトやシャットダウンでは Application.SessionEnding から SaveSession を呼び、設定と展開状態を保存します。通常起動と更新後の再起動は Run(main) を使います。</p><p>RunningApps.cs は表示中にウィンドウを照合し、緑の印を更新します。起動時に既存ウィンドウを使うかは RunningAction で決まります。デスクトップ（Progman・WorkerW）は対象外です。Probe はネットワーク上のパスだけを別スレッドで確認し、ShellStart がファイルのあるフォルダーを作業フォルダーに指定します。Register.cs の Used が利用回数と時刻を記録し、次回の「よく使う順」「最近使った順」に使います。</p>
+</section>
+<section id="s2"><h2><span>03</span>グループ編集と保存の流れ</h2>
+<figure><div class="row"><div class="box"><b>Main.cs</b>右クリックした行を選択。余白では選択解除</div><div class="box"><b>ContextMenu.cs</b>行の種別と移動ロックでコマンドを構成。共有パスは非同期で判定</div><div class="box"><b>Forms.cs / Actions.cs</b>編集・移動・起動。フォルダーの参照は FolderMenu.cs</div></div>
+<div class="arrow">↓ メイン画面の登録内容を変更</div><div class="box core"><b>SaveChange → Save → Store.Write</b>複製時は新しいIDを割り当て、配下の参照を付け替える。保存成功時に直前の Catalog をメモリに1件保持。取り消しは Save 経由で外部変更を検査し、再読込時も履歴を破棄する。</div></figure>
+<figure><div class="row"><div class="box"><b>メイン画面の修正</b>Forms.cs → グループ編集</div><div class="box"><b>一覧編集の修正</b>Editor.cs → FolderEdit</div></div>
+<div class="arrow">↓ 共通の入力欄</div>
+<div class="row"><div class="box core"><b>GroupLayout.cs　｜　GroupLook</b>表示形式と色を選ぶ → Folder.IconView と Folder.LabelColor に反映</div></div>
+<div class="arrow">↓ 一覧編集では Ctrl＋S で確定</div>
+<div class="row"><div class="box core"><b>Data.cs　｜　Store.Write</b>読み込み時の内容と現在のファイルを照合 → links.yaml に保存</div></div>
+<div class="arrow">↓ 再描画</div>
+<div class="row"><div class="box"><b>アイコン配置</b>Main.cs → TileItem / LauncherPanel</div><div class="box"><b>見出しの色</b>GroupLayout.cs → ValidLabel → AddLabel</div></div></figure>
+<figure><div class="row"><div class="box"><b>設定ウィンドウ</b>Forms.cs で Options を複製</div><div class="box"><b>13カテゴリ</b>SettingsPanel.cs で絞り込み・初期化</div></div><div class="arrow">↓ 保存で反映 ／ キャンセルで配色を復元</div><div class="box core"><b>settings.yaml</b>Store.Write → 配色、配置、背景を反映</div></figure><p>ReleaseVersion.cs で版を比較し、同じ番号では beta、rc、正式版の順に扱います。HTML 資料と CSS は本体に埋め込み、閲覧時に一時フォルダーに展開します。</p><p>Folder.Id と ParentId で階層を構成し、Entry.GroupId が所属先を示します。色は空文字または #RRGGBB です。全体設定のアクセントカラーは Options に保存します。保存前に外部変更を検出した場合は ChangedOutsideException で上書きを中止します。一覧編集では確認後に Overwrite が外部の内容を links.yaml.external-日時 に退避して保存するか、別名で保存します。</p>
+</section>
+<section id="s3"><h2><span>04</span>変更箇所の早見表</h2>
+<table><tr><th scope="row">検索・並び順</th><td>Data.cs の Catalog.Rows、Best、Rank と Main.cs の Render。Editor.cs の「すべて」の順序も確認します。</td></tr>
+<tr><th scope="row">登録・重複・一覧編集</th><td>Register.cs が追加・重複確認、BuiltinApps.cs が標準候補と AppsFolder の検出、Editor.cs が表編集、EditorDrag.cs が移動操作を担当します。</td></tr>
+<tr><th scope="row">画面と配色</th><td>Forms.cs が入力と設定、SettingsPanel.cs の SettingText と DescribeSetting が項目名・説明・画面幅に応じた配置を管理します。旧表記と説明文を検索語に加えます。Motion.cs の EnterView、PressButton、Zoom、SwitchStyle を設定画面でも使用します。SettingsPanel.cs が左メニュー、検索、変更検出と資料の展開、BackgroundPreview.cs が背景の試し表示、Dialogs.cs がダイアログ、Theme.cs と Theme.xaml がテーマと部品のスタイルを担当します。</td></tr>
+<tr><th scope="row">表示・動き</th><td>Look.cs は画像読み込みなどの表示処理、Placement.cs は画面位置、Motion.cs は UI アニメーション、Wallpaper.cs はメイン画面の Grid 内で操作部分と独立した背景レイヤーにぼかしを適用し、GIF・動画・ランダム選択と再生の停止／再開を管理します。</td></tr>
+<tr><th scope="row">Windows 連携</th><td>QoLster.csproj の ApplicationIcon に src/Resources/qolster.ico（QoLster B案、16～256px）を指定し、Windows.cs の Tray が実行ファイルからアイコンを取得します。Register.cs が右クリックメニューを管理します。Windows.cs はホットキー、ログオン用ショートカット、アイコン、Web 取得。Register.cs はエクスプローラーのメニューとプロセス間通信。FolderMenu.cs はサブメニューを開いた時点で内容を読み込みます。</td></tr>
+<tr><th scope="row">キーバインド</th><td>Forms.cs で入力待ちの枠だけにキーを渡し、KeyBindings.cs で呼び出しキーと9操作の重複を検査します。初回ガイドの確定時と設定画面を開くときは KeyBindings.Conflict で重複を知らせます。Windows.cs で呼び出しキーの登録可否を確認し、登録できない間は設定画面の呼び出しキーの欄に警告を出します。設定中に登録できなくなった場合は、画面を閉じた後にも1回知らせます。Actions.cs でメイン操作を振り分けます。変更したメイン操作の割り当てを settings.yaml の shortcuts（形式2）に記録します。初期値のみなら形式1です。</td></tr>
+<tr><th scope="row">復旧と移行</th><td>SettingsFile.LoadLinks と Load は消失・破損時に正常な控えを探します。DataArchive.cs は ZIP 内の2つの YAML を検証し、backup/data へ現状を退避します。リンク保存後に設定保存が失敗すると、外部変更がない場合にリンクを元に戻します。取り込み前の ZIP と各種退避ファイルは種類別に3世代です。</td></tr>
+<tr><th scope="row">利用履歴</th><td>Register.cs → UsageHistory.cs → Windows の winsqlite3.dll。起動時は usage テーブルをメモリに読み込み、リンクを開くと ID ごとの回数・最終起動時刻（Unix ミリ秒）を更新し、一覧と直前の変更のどちらにもなく、最後の起動から1年を過ぎた ID の履歴を同じトランザクションで消します。DB は初回記録時に作成します。保存中に中断した DB は読み込み時に SQLite が巻き戻し、usage テーブルがなければ履歴なしとして扱います。読み込み失敗後は記録前に再試行し、成功するまで書き込みません。</td></tr>
+<tr><th scope="row">設定の移行</th><td>SettingsFile.Load → Store.Read → Options.Check。形式番号なしの設定は不足値を初期値で補い、File.Replace で原本を退避して形式1へ移行します。形式番号と診断フラグは旧版が無視できるコメントです。未知の形式番号は上書きしません。正常な読み込み・保存後に SettingsFile.Remember が .lastgood を更新します。YAML の解析や設定値の検証に失敗すると .lastgood → .previous → .original の順に検証し、有効な控えから自動復旧します。全候補が無効のときだけ初期化の承認を求めます。Store.Write が破損原本を .damaged-識別子 に退避しながら置換します。</td></tr>
+<tr><th scope="row">診断</th><td>Main.cs、Dialogs.cs、Wallpaper.cs、更新処理 → DiagnosticsLog.cs → logs 内の日別ログ。UTC で7日分、1日約512 KiB まで。Forms.cs からの手動出力は環境の版と定義済みのイベント、時刻、エラーコードに限定します。</td></tr>
+<tr><th scope="row">初回起動</th><td>Main.cs → DataLocation.IsNew → Welcome.cs。初回は Theme.cs の共通配色と Theme.xaml を本体の生成前に適用し、設定から再表示するときは本体のテーマを引き継ぎます。新規起動で自動起動を希望した場合は SetStartup でショートカットを作成します。保存先に設定とリンクがどちらもない場合のみ、Options に呼び出しキーを反映して保存し、メイン画面の読み込み後に BuiltinApps.cs の一括登録を開きます。初回の3候補は登録確定まで保存しません。日本語は Strings.resx、英語は Strings.en.resx から ResourceManager で取得します。<a href="プライバシー.html">プライバシー</a>は他の資料とともに本体へ埋め込みます。</td></tr>
+<tr><th scope="row">保存方式</th><td>本体の隣の storage.mode → DataLocation.Resolve → 作業ディレクトリ。portable または未指定は本体の隣、user は %LOCALAPPDATA%\QoLster\Data。更新・復元先は常に HomeDir です。更新処理のログは選択したデータフォルダーに残します。</td></tr>
+<tr><th scope="row">保存先</th><td>選択したデータフォルダー内の YAML 2ファイル、history.dbと icons、local が個人データの保管対象です。背景は設定にパスを保存し、実体を参照します。</td></tr></table>
+</section>
+<section id="s4"><h2><span>05</span>ビルドと更新の経路</h2>
+<figure><div class="row"><div class="box core"><b>開発環境　｜　Build-Release.cmd → QoLster.csproj</b>既定の Release ビルド → 同梱版はランタイムを内包し、軽量版は端末の .NET Desktop Runtime 10 を使用。どちらも言語リソースを EXE にまとめる → Packaging/Program.cs で署名付き更新 ZIP を生成。初回用の -windows-x64.zip には licenses フォルダーに MIT ライセンスと第三者のライセンス・通知を同梱</div></div>
+<div class="arrow">↓ Updates/QoLster-バージョン-win-x64.zip</div>
+<div class="row"><div class="box core"><b>利用環境　｜　Updates.cs → UpdatePackage.cs</b>更新元を検索または ZIP を指定 → 署名とファイルの SHA-256 を検証 → 一時領域に展開</div></div>
+<div class="arrow">↓ 本体の終了を待って交換</div>
+<div class="row"><div class="box core"><b>更新プロセス　｜　Install.cs</b>現行プログラムを backup に保存 → プログラムを交換 → 再起動を確認</div></div>
+<div class="arrow">↓ 起動結果</div>
+<div class="row"><div class="box"><b>成功</b>新しい本体を同じ場所から使用</div><div class="box"><b>起動失敗</b>以前のプログラムへの復旧を試行</div></div></figure>
+<p>同梱版だけが旧版の検証に必要な QoLster.dll を含みます。軽量版では署名対象の Lite を true にします。旧版でこの項目がなければ同梱版として扱い、更新候補の選択とインストール時に異なる種類を拒否します。両版とも署名対象一覧（QoLster.update.json）、署名（QoLster.update.sig）を EXE と並べます。Install.cs は交換後、旧版の署名対象だった言語フォルダーが空なら削除します。</p>
+<aside>更新 ZIP と更新用バックアップには個人データを含めません。保存形式を変更する場合は旧版への切り戻しと、データの別途退避を確認してください。普段使用する Release フォルダーを発行先に指定しないでください。</aside>
+</section>
+<section id="s5"><h2><span>06</span>改修時の確認</h2>
+<p>GitHub Actions の .github/workflows/ci.yml は Windows 上で Debug テスト、署名ツールのビルド、未署名 Release の生成と版の照合を行います。更新 ZIP は生成しません。</p>
+<p>Release ビルドで両版の発行に成功すると、Clean-Builds.ps1 が bin/Release/win-x64 内の今回の署名区分を整理します。同梱版と Lite 版ごとに最新 2 世代と今回の版を残し、設定などが混在するフォルダーは保護します。配布 ZIP や利用者のバックアップは対象外です。</p>
+<p>Test-Local.ps1 は一時フォルダーに架空のテストデータを生成して Debug 版を検証します。Release の検証では -p:GenerateSignedUpdate=false を指定すると local-バージョンと local-lite-バージョンに発行し、署名と ZIP 作成を省略します。Export-Source.ps1 は SOURCE-FILES.txt に記載した公開候補のソースだけを artifacts にまとめます。</p><p>Tests.cs と ExtraTests.cs は Debug の操作・表示検証、UpdateTests.cs と Test-UpdateRestart.ps1 は更新処理の検証に使います。</p>
+<p>機能変更と同じ作業で <a href="機能説明書.html">機能説明書</a> の手順と、この図の担当ファイル・処理経路・保存先を確認します。バージョンを上げた場合は両資料の対象版と README.md を合わせます。</p>
+</section>
+<footer><a href="#">先頭へ ↑</a>　<a href="機能説明書.html">機能説明書 ↗</a>　 Ctrl + P で印刷・PDF 保存</footer></main></body></html>

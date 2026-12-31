@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Welcome" xml:space="preserve"><value>QoLster の初期設定</value></data>
+  <data name="Guide" xml:space="preserve"><value>初回起動ガイド</value></data>
+  <data name="Intro" xml:space="preserve"><value>ファイルやフォルダーを画面の余白にドラッグして登録します。キーワードを入力して Enter で開きます。</value></data>
+  <data name="Keys" xml:space="preserve"><value>Ctrl + Space で呼び出し　　Ctrl + Shift + S で設定（初期値）</value></data>
+  <data name="Storage" xml:space="preserve"><value>データの保存先</value></data>
+  <data name="Portable" xml:space="preserve"><value>ポータブル版（本体と同じフォルダー）</value></data>
+  <data name="User" xml:space="preserve"><value>通常版（Windows ユーザーごと）</value></data>
+  <data name="Note" xml:space="preserve"><value>既存の保存先では、登録内容と呼び出しキーを含む設定を引き継ぎます。データの移動や削除は行いません。</value></data>
+  <data name="Switch" xml:space="preserve"><value>変更は次回起動時に反映します。元の保存先に戻すと元のデータを使えます。</value></data>
+  <data name="Start" xml:space="preserve"><value>使い始める</value></data>
+  <data name="Apply" xml:space="preserve"><value>次回の保存先を確定</value></data>
+  <data name="Cancel" xml:space="preserve"><value>キャンセル</value></data>
+  <data name="Privacy" xml:space="preserve"><value>プライバシー</value></data>
+  <data name="Data" xml:space="preserve"><value>データフォルダーを開く</value></data>
+  <data name="Active" xml:space="preserve"><value>現在の保存先</value></data>
+  <data name="Saved" xml:space="preserve"><value>次回起動時の保存先を指定しました。トレイの「終了」から終了して起動し直してください。</value></data>
+  <data name="Language" xml:space="preserve"><value>ガイドの言語</value></data>
+  <data name="Shortcut" xml:space="preserve"><value>呼び出しキー</value></data>
+  <data name="Startup" xml:space="preserve"><value>Windowsログオン時に自動起動</value></data>
+  <data name="NextApps" xml:space="preserve"><value>呼び出しキーと保存先を確認します。新しい保存先では、次にアプリを選べます。</value></data>
+  <data name="Modifier" xml:space="preserve"><value>Ctrl、Alt、Shift のいずれかを選んでください。</value></data>
+  <data name="KeyInUse" xml:space="preserve"><value>{0} はメイン画面の操作に使われています。別のキーを選んでください。</value></data>
+</root>

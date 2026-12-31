@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QoLster ｜ プライバシー</title><link rel="stylesheet" href="docs.css"></head>
+<body><header><b>QoLster　/　1.0.0</b><a href="機能説明書.html">機能説明書 ↗</a></header>
+<main><h1>プライバシー</h1>
+<p>リンクと設定は選んだ保存先に記録します。利用統計や診断情報を開発者に自動送信する機能はありません。</p>
+<nav><a href="#data">保存内容</a><a href="#web">通信</a><a href="#delete">確認と削除</a><a href="#en">English</a></nav>
+<section id="data"><h2>端末に残る情報</h2>
+<p>ポータブル版は本体の隣、通常版は Windows ユーザーごとの %LOCALAPPDATA%\QoLster\Data を使います。保存方式は本体の隣の storage.mode に記録します。</p>
+<p>同梱版では起動時に .NET がネイティブライブラリを一時フォルダー（標準では %TEMP%\.net）に展開し、次回以降も再利用することがあります。</p>
+<table>
+<tr><th scope="row">リンクと設定</th><td>links.yaml に登録名、キーワード、リンク先、グループなど、settings.yaml とその控え（.lastgood、.previous、.original、破損時の .damaged- など）に背景のパス、外部コマンド、更新元などを保存します。一覧編集で外部の変更を上書きした場合は、変更前の内容を links.yaml.external-日時 に残します。不要になったら削除してください。暗号化されないため、パスワードや秘密の URL の登録は避けてください。</td></tr>
+<tr><th scope="row">右クリック操作</th><td>コピーを選ぶと、パスや URL が Windows のクリップボードに入ります。登録変更の取り消し用に直前の一覧を1件だけメモリに保持します。専用の履歴ファイルは作りません。</td></tr>
+<tr><th scope="row">データの控え</th><td>リンクと設定の控えや取り込み前の ZIP（backup/data）にもパスやコマンドが含まれます。破損原本・追加の移行原本・外部変更の退避・取り込み前の ZIP は各3件を保管します。手動エクスポートは暗号化されず、自動整理されません。第三者と共有しないでください。</td></tr>
+<tr><th scope="row">利用履歴</th><td>history.db（SQLite）にリンク ID ごとの起動回数と最終起動時刻を保存し、並べ替えに使います。一覧から消したリンクの履歴は、取り消しや復元に備えて最後に開いてから1年間残し、その後リンクを開いたときに消します。履歴を消すにはトレイから終了し、history.db を削除してください。旧 history.yaml は使用しません。不要ならこちらも削除してください。</td></tr>
+<tr><th scope="row">画像・ファイル</th><td>icons は取り込んだ画像、cache は取得したアイコンなど、local は相対パスで参照するファイルの保管場所です。背景は元ファイルを参照します。</td></tr>
+<tr><th scope="row">診断</th><td>初期値はオフです。有効にすると logs に日時、版、イベント、エラーコードを最大7日分記録します。手動で保存した診断ファイルは別途残ります。共有前に内容をご確認ください。</td></tr>
+</table></section>
+<section id="web"><h2>通信が発生する操作</h2>
+<p>「設定」→「ネットワーク」の Web アイコンと Web タイトルの取得は初期状態でオフです。有効にすると対象サイトに URL をリクエストし、接続元 IP アドレスなどが相手に伝わります。タイトルは登録確定前にも取得します。</p>
+<p>更新確認は指定フォルダーを参照します。初期値は本体の親フォルダーにある Updates です。共有フォルダーの指定や、ネットワーク上の背景やリンクの参照でも通信が発生します。URL やファイルを開くとブラウザーや指定したアプリに対象が渡ります。</p>
+<p>一括登録の候補は端末のアプリ情報から取得します。自動起動は Windows のスタートアップに、右クリック登録はユーザーのレジストリに設定します。</p></section>
+<section id="delete"><h2>確認と削除</h2>
+<p>「設定」→「バージョン情報」→「データフォルダーを開く」で保存先を確認できます。必要なファイルをバックアップし、自動起動と右クリック登録を解除してトレイから終了した後、不要なデータだけを削除してください。保存先を切り替えても以前のデータは残ります。共有や持ち出しの際は控えやログにもご注意ください。</p></section>
+<section id="en" lang="en"><h2>Privacy summary</h2><p>Links, settings, usage counts, last launch times and icons stay in the selected folder. Optional diagnostics are kept for up to seven days. Reports are exported manually. No analytics or reports are sent automatically to the developer. Optional web icons and titles contact the target website, even before registration for titles. Shared paths and external apps may use the network. Switching locations leaves existing files intact. Exit from the tray before removing personal files.</p></section>
+</main></body></html>

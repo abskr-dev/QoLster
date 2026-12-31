@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
+<UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><Version>1.0.0</Version>
+<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+<Product>QoLster</Product><AssemblyTitle>$(Product)</AssemblyTitle><Description>$(Product)</Description>
+<ApplicationIcon>src/Resources/qolster.ico</ApplicationIcon><Nullable>disable</Nullable>
+</PropertyGroup>
+<ItemGroup><PackageReference Include="YamlDotNet" Version="18.1.2" /></ItemGroup>
+<PropertyGroup>
+  <GenerateSignedUpdate Condition="'$(GenerateSignedUpdate)'==''">true</GenerateSignedUpdate>
+  <UpdateOutput Condition="'$(UpdateOutput)'==''">Updates</UpdateOutput>
+  <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;Packaging/**;Updates/**;Release/**;artifacts/**;Design/**;local/**;backup/**</DefaultItemExcludes>
+</PropertyGroup>
+<PropertyGroup Condition="'$(Configuration)'=='Release'">
+  <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  <SelfContained Condition="'$(Lite)'!='true'">true</SelfContained>
+  <SelfContained Condition="'$(Lite)'=='true'">false</SelfContained>
+  <DefineConstants Condition="'$(Lite)'=='true'">$(DefineConstants);QOLSTER_LITE</DefineConstants>
+  <PublishSingleFile>true</PublishSingleFile>
+  <IncludeNativeLibrariesForSelfExtract Condition="'$(Lite)'!='true'">true</IncludeNativeLibrariesForSelfExtract>
+  <DebugType>none</DebugType>
+  <PublishDir Condition="'$(GenerateSignedUpdate)'=='false'">$(MSBuildProjectDirectory)\bin\Release\win-x64\local-$(Version)\</PublishDir>
+  <PublishDir Condition="'$(GenerateSignedUpdate)'!='false'">$(MSBuildProjectDirectory)\bin\Release\win-x64\publish-$(Version)\</PublishDir>
+  <PublishDir Condition="'$(Lite)'=='true' and '$(GenerateSignedUpdate)'=='false'">$(MSBuildProjectDirectory)\bin\Release\win-x64\local-lite-$(Version)\</PublishDir>
+  <PublishDir Condition="'$(Lite)'=='true' and '$(GenerateSignedUpdate)'!='false'">$(MSBuildProjectDirectory)\bin\Release\win-x64\lite-$(Version)\</PublishDir>
+</PropertyGroup>
+<ItemGroup>
+  <EmbeddedResource Include="docs/*.html;docs/docs.css;YamlDotNet-LICENSE.txt" LogicalName="QoLster.Docs.%(Filename)%(Extension)" />
+  <EmbeddedResource Include="UpdatePublic.key" LogicalName="UpdatePublic.key"/>
+</ItemGroup>
+<Target Name="PublishOnReleaseBuild" AfterTargets="Build" Condition="'$(Configuration)'=='Release' and '$(_IsPublishing)'!='true' and '$(DesignTimeBuild)'!='true' and '$(NoBuild)'!='true'">
+  <Exec Command="dotnet publish QoLster.csproj -c Release -p:Lite=true -p:BaseIntermediateOutputPath=obj/Lite/ -p:BaseOutputPath=bin/Lite/ -p:Version=$(Version) -p:GenerateSignedUpdate=$(GenerateSignedUpdate) -p:UpdateOutput=&quot;$(UpdateOutput)&quot;" />
+  <Exec Command="dotnet publish QoLster.csproj -c Release --no-build -p:Version=$(Version) -p:GenerateSignedUpdate=$(GenerateSignedUpdate) -p:UpdateOutput=&quot;$(UpdateOutput)&quot;" />
+  <Exec Command="pwsh -NoProfile -NonInteractive -File &quot;$(MSBuildProjectDirectory)\Clean-Builds.ps1&quot; -Apply -CurrentVersion &quot;$(Version)&quot; -Signed &quot;$(GenerateSignedUpdate)&quot;" ContinueOnError="WarnAndContinue" />
+</Target>
+<Target Name="CreateUpdateZip" AfterTargets="Publish" Condition="'$(GenerateSignedUpdate)'=='true' and '$(Configuration)'=='Release'">
+  <!-- beta.4 and earlier require both files in the signed manifest. -->
+  <Copy Condition="'$(Lite)'!='true'" SourceFiles="$(TargetPath)" DestinationFolder="$(PublishDir)" />
+  <Exec Command="dotnet run --project Packaging/Pack.csproj -- &quot;$([System.IO.Path]::GetFullPath('$(PublishDir)/')).&quot; $(Version) &quot;$(UpdateOutput)&quot; &quot;$(Lite)&quot;" />
+</Target>
+</Project>
+
+
+
+

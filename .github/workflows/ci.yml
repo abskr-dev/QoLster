@@ -1,0 +1,41 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build Debug and run UI and data tests
+        shell: pwsh
+        run: ./Test-Local.ps1
+      - name: Compile packaging tool without signing
+        run: dotnet build Packaging/Pack.csproj -c Release
+      - name: Build unsigned Release
+        run: dotnet build QoLster.csproj -c Release -p:GenerateSignedUpdate=false
+      - name: Verify executable and absence of update packages
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content QoLster.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ }
+          $exe = Get-Item -LiteralPath "bin/Release/win-x64/local-$version/QoLster.exe"
+          if ($exe.VersionInfo.ProductVersion -ne $version) { throw 'Unexpected product version' }
+          if (Test-Path Updates) { throw 'Unexpected update output' }
